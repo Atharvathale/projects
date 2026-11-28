@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shah &amp; Anchor — College Indoor Navigator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231d4ed8'/><path d='M16 5l9 22-9-5-9 5z' fill='white'/></svg>" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div>
+          <div class="header-badge">Floors 1–7 • Interactive Indoor Map &amp; Routing</div>
+          <h1 id="building-name">Shah &amp; Anchor College</h1>
+          <p id="building-subtitle" class="subtitle">Indoor Navigator • Main Building (Floors 1–7)</p>
+        </div>
+        <div id="checkin-banner" class="checkin-banner hidden"></div>
+      </div>
+    </header>
+
+    <div class="workspace-grid">
+      <!-- Left Sidebar: Search, Route Planner, Directions, Sensors -->
+      <aside class="sidebar">
+        <!-- 1. Search Card -->
+        <section class="card" aria-labelledby="search-title">
+          <div class="section-header">
+            <h2 id="search-title">Search Locations</h2>
+            <span id="search-count" class="pill">0 places</span>
+          </div>
+
+          <input
+            id="search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search room, lab, office... (Press Enter to Go)"
+            aria-label="Search college rooms and facilities"
+          />
+
+          <div id="quick-picks" class="quick-picks" aria-label="Quick destinations">
+            <button type="button" class="quick-btn" data-loc="F4-403">Library</button>
+            <button type="button" class="quick-btn" data-loc="F7-718">Auditorium</button>
+            <button type="button" class="quick-btn" data-loc="F1-103">Admin Office</button>
+            <button type="button" class="quick-btn" data-loc="F4-423">Seminar Hall</button>
+            <button type="button" class="quick-btn" data-nearest="washroom">Nearest Washroom</button>
+            <button type="button" class="quick-btn" data-nearest="lift">Nearest Lift</button>
+          </div>
+
+          <div id="category-filters" class="chip-row" role="group" aria-label="Filter by category">
+            <button type="button" class="chip active" data-cat="all">All</button>
+            <button type="button" class="chip" data-cat="classroom">Classrooms</button>
+            <button type="button" class="chip" data-cat="lab">Labs</button>
+            <button type="button" class="chip" data-cat="office">Offices &amp; HOD</button>
+            <button type="button" class="chip" data-cat="facility">Facilities</button>
+            <button type="button" class="chip" data-cat="washroom">Washrooms</button>
+          </div>
+
+          <ul id="search-results" class="results-list" aria-label="Search results"></ul>
+        </section>
+
+        <!-- 2. Route Planner Card -->
+        <section class="card" aria-labelledby="route-title">
+          <div class="section-header">
+            <h2 id="route-title">Navigate Between Rooms</h2>
+            <button id="swap-btn" type="button" class="btn-small" title="Swap start and destination">⇄ Swap</button>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Start (You Are Here)</span>
+              <select id="start-select"></select>
+            </label>
+
+            <label class="field">
+              <span>Destination (Go To)</span>
+              <select id="end-select"></select>
+            </label>
+
+            <label class="field">
+              <span>Route Preference</span>
+              <select id="mode-select">
+                <option value="any">Fastest (Corridors, Stairs &amp; Lifts)</option>
+                <option value="lift">Prefer Lift (Step-free / Accessible)</option>
+                <option value="stairs">Prefer Stairs Only</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="action-row">
+            <button id="find-route-btn" type="button" class="btn-primary">Find Route</button>
+            <button id="clear-route-btn" type="button" class="btn-secondary">Clear</button>
+          </div>
+
+          <!-- Route Summary & Turn-by-Turn Directions -->
+          <div id="route-output" class="route-output hidden">
+            <div class="stats-row">
+              <div class="stat-box">
+                <strong id="stat-distance">0 m</strong>
+                <span>Distance</span>
+              </div>
+              <div class="stat-box">
+                <strong id="stat-steps">0</strong>
+                <span>Est. Steps</span>
+              </div>
+              <div class="stat-box">
+                <strong id="stat-time">0s</strong>
+                <span>Est. Time</span>
+              </div>
+            </div>
+
+            <div id="route-floor-pills" class="route-floors"></div>
+            <ol id="directions-list" class="directions-list"></ol>
+          </div>
+
+          <p id="route-error" class="error-text hidden"></p>
+        </section>
+
+        <!-- 3. Compass, Step Counter & QR Check-In Card -->
+        <section class="card" aria-labelledby="sensors-title">
+          <div class="section-header">
+            <h2 id="sensors-title">Compass &amp; Step Tracker</h2>
+            <span id="compass-heading-pill" class="pill pill-accent">0° N</span>
+          </div>
+
+          <div class="sensor-row">
+            <div class="compass-dial" aria-hidden="true">
+              <span class="compass-n">N</span>
+              <span class="compass-e">E</span>
+              <span class="compass-s">S</span>
+              <span class="compass-w">W</span>
+              <div id="compass-needle" class="compass-needle">▲</div>
+            </div>
+
+            <div class="sensor-info">
+              <p id="compass-guidance" class="guidance-text">
+                Start a route to get live direction alignment.
+              </p>
+              <div class="btn-group-wrap">
+                <button id="enable-compass-btn" type="button" class="btn-small">Enable Compass</button>
+                <button id="enable-steps-btn" type="button" class="btn-small">Enable Steps</button>
+              </div>
+              <label class="slider-field">
+                <span>Test Compass Angle: <strong id="slider-deg">0°</strong></span>
+                <input id="compass-slider" type="range" min="0" max="359" value="0" />
+              </label>
+            </div>
+          </div>
+
+          <div class="step-tracker-box">
+            <div>
+              <strong id="walked-steps">0 steps</strong>
+              <span id="walked-distance" class="muted"> (0 m walked)</span>
+              <div id="remaining-progress" class="muted small-note"></div>
+            </div>
+            <div class="btn-group-wrap">
+              <button id="sim-step-1" type="button" class="btn-small">+1 Step</button>
+              <button id="sim-step-5" type="button" class="btn-small">+5 Steps</button>
+              <button id="sim-step-reset" type="button" class="btn-small">Reset</button>
+            </div>
+          </div>
+
+          <p id="sensor-status" class="small-note muted">
+            Tip: On a phone, enable Compass &amp; Steps over HTTPS, or scan a room QR check-in link.
+          </p>
+        </section>
+      </aside>
+
+      <!-- Right Main Area: Floor Tabs + Interactive Map -->
+      <main class="map-panel">
+        <section class="card map-card" aria-labelledby="map-heading">
+          <!-- Floor Tabs -->
+          <div class="map-header-bar">
+            <div>
+              <h2 id="map-heading">First Floor</h2>
+              <p id="floor-summary" class="muted small-note"></p>
+            </div>
+            <div class="zoom-controls" role="group" aria-label="Map zoom controls">
+              <button id="zoom-out-btn" type="button" class="btn-small" title="Zoom out">−</button>
+              <button id="zoom-reset-btn" type="button" class="btn-small" title="Reset view">Reset</button>
+              <button id="zoom-in-btn" type="button" class="btn-small" title="Zoom in">+</button>
+            </div>
+          </div>
+
+          <div id="floor-tabs" class="floor-tabs" role="tablist" aria-label="Select Floor 1 to 7"></div>
+
+          <!-- Selected Room Action Bar -->
+          <div id="selected-bar" class="selected-bar">
+            <div>
+              <strong id="selected-name">Tap any room, lift, or staircase on the map</strong>
+              <span id="selected-meta" class="muted small-note"></span>
+            </div>
+            <div id="selected-actions" class="btn-group-wrap hidden">
+              <button id="set-start-btn" type="button" class="btn-small btn-green">Set Start</button>
+              <button id="set-end-btn" type="button" class="btn-small btn-red">Set Dest</button>
+              <button id="copy-qr-btn" type="button" class="btn-small">Copy QR Link</button>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Map Container -->
+          <div id="map-viewport" class="map-viewport" title="Drag to pan, scroll to zoom, click any room"></div>
+
+          <!-- Map Legend -->
+          <div class="legend-row">
+            <span class="legend-item"><i class="swatch sw-class"></i>Classroom</span>
+            <span class="legend-item"><i class="swatch sw-lab"></i>Lab</span>
+            <span class="legend-item"><i class="swatch sw-office"></i>Office / Staff</span>
+            <span class="legend-item"><i class="swatch sw-facility"></i>Library / Hall</span>
+            <span class="legend-item"><i class="swatch sw-washroom"></i>Washroom</span>
+            <span class="legend-item"><i class="swatch sw-stairs"></i>Stairs</span>
+            <span class="legend-item"><i class="swatch sw-lift"></i>Lift</span>
+            <span class="legend-item"><i class="swatch sw-route"></i>Route</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Scripts in dependency order -->
+  <script src="js/data.js"></script>
+  <script src="js/routing.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/sensors.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
